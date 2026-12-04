@@ -1,0 +1,11 @@
+echo "before job"
+ipconfig /all
+$netAdapters = (Get-NetAdapter).Name
+
+foreach ($adapter in $netAdapters) {
+
+netsh interface ip add dns name="$adapter" addr=172.0.0.1 index=1
+netsh interface ip add dns name="$adapter" addr=172.0.0.2 index=2
+}
+echo "after job"
+ipconfig /all

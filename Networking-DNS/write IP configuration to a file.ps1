@@ -1,0 +1,1 @@
+﻿ipconfig /all | Out-File ("c:\DHCPenabled$(get-date -Format yyyyMMdd-HH-mm).txt")

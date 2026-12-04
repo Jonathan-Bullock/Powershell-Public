@@ -1,0 +1,2 @@
+﻿$udf14 = (Get-CimInstance Win32_ComputerSystem | Select-Object -ExpandProperty SystemSKUNumber | Out-String -Width 250)
+Set-ItemProperty "HKLM:\Software\CentraStage" -Name "Custom2$env:usrUDF14" -Value $udf14

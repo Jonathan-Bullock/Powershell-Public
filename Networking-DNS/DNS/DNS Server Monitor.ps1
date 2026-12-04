@@ -1,0 +1,49 @@
+﻿<#this Monitor was written with the intent to run on Datto RMM network probes with the possibility for
+ being expanded to change DNS providers if DNS filter is failing to resolve so that it fails open instead of closed.
+ Jonathan A. Bullock 2024/02/12
+ #>
+function Test-DnsProviders{
+$i = 0..3 #Initialize Array
+#check with multiple services for the clients network public IP
+$i[0] = (Invoke-RestMethod -Uri "https://ipinfo.io/").ip
+$i[1] = (Invoke-WebRequest -Uri "https://api.ipify.org/").Content
+$i[2] = (Invoke-WebRequest -Uri "https://ifconfig.me/ip").Content
+#This value is important since it is also used to check if DNS filter is authenticated
+$i[3] = (nslookup myip.dnfilter.com 2>$null | Select-String -Pattern "\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}" | ForEach-Object { $_.Matches.Value } | Select-Object -Index 1)
+#Group the values of the array and return the most common item
+$PublicIP = $i | Group-Object | Sort-Object Count -Descending | Select-Object -First 1 -ExpandProperty Name
+$ConfirmedCount = ($i.Count)-($i | Group-Object | Sort-Object Count -Descending | Select-Object -First 1 -ExpandProperty count).count
+
+#Check if Public IP is authenticated to DNS Filter.
+if ($i[3] -ne $PublicIP){
+    $count = $i.Count
+    #start Writting Error
+    write-host '<-Start Result->'
+ 	write-host "STATUS=DNS Filter is not authenticated for this network. Need to check that this clients public IP: ($PublicIP) is added under clients site in admin portal. This public IP has been confirmed with $ConfirmedCount of $count Public IP Self Lookup Providers."
+ 	write-host '<-End Result->'
+ 	exit 1}
+    #hope  to insclude environment variable to pull clients site name 
+
+
+
+
+
+#list of interfaces using the intended source providers
+$IntendedDNS = "1.1.1.1","8.8.8.8" 
+Write-Warning "need to update to DNS filters servers"
+$interFaceCount = $IntendedDNS | ForEach-Object {get-DnsClientServerAddress | Where-Object ServerAddresses -Contains $_}
+
+if ($interFaceCount.Count -lt 1) {
+    Write-Error "There are no interfaces on this device with an approved DNS Provider"}
+
+    #No error status all is good
+    $DNSClientServerAddress = (get-DnsClientServerAddress | Out-String)
+    write-host '<-Start Result->'
+ 	write-host "STATUS=DNS provider is DNS Filter. Using Servers: $DNSClientServerAddress"
+ 	write-host '<-End Result->'
+ 	exit 0
+
+
+}
+
+Test-DnsProviders
